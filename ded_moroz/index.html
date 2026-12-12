@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DED_MOROZ_OS v20.27</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Roboto+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg-dark: #030812;
+            --panel-bg: rgba(8, 20, 36, 0.7);
+            --text-main: #e2e8f0;
+            --text-dim: #64748b;
+            --accent-cyan: #00f0ff;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+            --font-tech: 'Rajdhani', sans-serif;
+            --font-mono: 'Roboto Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-tech);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.15) 0%, transparent 60%),
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+            background-position: center, center, center;
+        }
+
+        /* Сканирующая линия на фоне */
+        body::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 10px;
+            background: linear-gradient(to bottom, transparent, rgba(0, 240, 255, 0.2), transparent);
+            animation: scanline 6s linear infinite;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes scanline {
+            0% { top: -10px; }
+            100% { top: 100%; }
+        }
+
+        #app {
+            width: 100%;
+            max-width: 850px;
+            height: 92vh;
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.1), inset 0 0 20px rgba(0, 240, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Уголки в стиле Detroit */
+        .corner-tl, .corner-br { position: absolute; width: 25px; height: 25px; border: 2px solid var(--accent-cyan); z-index: 10;}
+        .corner-tl { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .corner-br { bottom: -1px; right: -1px; border-left: none; border-top: none; border-right: none; }
+
+        /* HUD */
+        #hud {
+            padding: 20px;
+            border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+            background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, transparent 100%);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            transition: opacity 0.5s;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px rgba(0, 240, 255, 0.5);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background-color: rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .slots {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            gap: 10px;
+        }
+
+        .slot {
+            flex: 1;
+            text-align: center;
+            padding: 6px;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-dim);
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+        .slot.unlocked {
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.1);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Контент */
+        #content {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-blue) transparent;
+            position: relative;
+        }
+
+        #content::-webkit-scrollbar { width: 6px; }
+        #content::-webkit-scrollbar-thumb { background: var(--accent-blue); }
+
+        .tag {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--accent-blue);
+            letter-spacing: 1px;
+            border-left: 3px solid var(--accent-blue);
+            padding-left: 10px;
+            margin-bottom: 5px;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: #fff;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            line-height: 1.2;
+        }
+
+        p {
+            font-size: 18px;
+            line-height: 1.4;
+            color: var(--text-main);
+        }
+
+        /* Кнопки */
+        .btn {
+            background: rgba(255,255,255,0.03);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            padding: 14px 20px;
+            font-family: var(--font-tech);
+            font-weight: 700;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+            touch-action: manipulation;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: rgba(0, 240, 255, 0.1);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+        .btn:hover:not(:disabled)::before {
+            left: 100%;
+        }
+        
+        .btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            border-color: var(--text-dim);
+            color: var(--text-dim);
+        }
+
+        .btn.primary {
+            background: var(--accent-cyan);
+            color: #000;
+            text-align: center;
+            font-weight: 700;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+        }
+
+        .btn.primary:hover:not(:disabled) {
+            background: #fff;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.8);
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        /* Шкалы */
+        .meter-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin: 20px 0;
+            font-family: var(--font-mono);
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .meter-bar {
+            flex: 1;
+            height: 20px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-cyan);
+            transition: width 0.1s, background-color 0.2s;
+            box-shadow: 0 0 10px inherit;
+        }
+
+        /* Уровень 6 (Бегунок) */
+        .slider-container {
+            width: 100%;
+            height: 40px;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            position: relative;
+            margin: 20px 0;
+            clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+        }
+
+        .slider-zone {
+            position: absolute;
+            left: 45%;
+            width: 10%;
+            height: 100%;
+            background: rgba(16, 185, 129, 0.2);
+            border-left: 2px solid var(--accent-green);
+            border-right: 2px solid var(--accent-green);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3) inset;
+        }
+
+        .slider-cursor {
+            position: absolute;
+            width: 4px;
+            height: 100%;
+            background-color: #fff;
+            left: 0%;
+            box-shadow: 0 0 10px #fff;
+            transition: background-color 0.1s, box-shadow 0.1s;
+            will-change: left, background-color;
+        }
+
+        .slider-cursor.in-zone {
+            background-color: var(--accent-green);
+            box-shadow: 0 0 15px var(--accent-green);
+        }
+
+        /* Уровень 7 (Код) */
+        .code-line {
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-left: 4px solid rgba(255,255,255,0.1);
+            margin-bottom: 10px;
+            font-family: var(--font-mono);
+            font-size: 15px;
+            color: #8b949e;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-left-width: 4px;
+            transition: all 0.5s;
+        }
+        
+        /* Слова не выделяются цветом или линией */
+        .bad-word {
+            color: inherit; 
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .bad-word:hover {
+            color: var(--text-main);
+        }
+        
+        .bad-word.fixed {
+            color: var(--accent-green);
+            cursor: default;
+        }
+
+        /* Уровень 8 (Чек-лист) */
+        .checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .check-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            cursor: pointer;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.2s;
+        }
+        .check-item:hover {
+            border-color: rgba(0, 240, 255, 0.5);
+        }
+        .check-box {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--text-dim);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .check-item.checked {
+            border-color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.05);
+        }
+        .check-item.checked .check-box {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: #000;
+        }
+        .check-item.checked .check-box::after {
+            content: '✓';
+            font-weight: bold;
+        }
+
+        /* Уровень 9 (Удержание) */
+        .hold-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid var(--accent-cyan);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 50px;
+            margin: 30px auto;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.1s;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2), inset 0 0 20px rgba(0, 240, 255, 0.1);
+            color: var(--accent-cyan);
+            touch-action: none;
+        }
+        .hold-btn:active {
+            transform: scale(0.95);
+            background: rgba(0, 240, 255, 0.2);
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.6), inset 0 0 20px rgba(0, 240, 255, 0.4);
+        }
+
+        /* Ввод */
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            color: var(--accent-cyan);
+            font-family: var(--font-mono);
+            font-size: 18px;
+            outline: none;
+            transition: all 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+        input[type="text"]::placeholder {
+            color: var(--text-dim);
+        }
+
+        /* Карточка награды */
+        .reward-card {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(0,0,0,0.5) 100%);
+            border: 1px solid var(--accent-green);
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.15);
+            position: relative;
+            margin: 20px 0;
+        }
+        .reward-card::after {
+            content: '';
+            position: absolute;
+            top: 10px; left: 10px; right: 10px; bottom: 10px;
+            border: 1px dashed rgba(16, 185, 129, 0.3);
+            pointer-events: none;
+        }
+        .reward-card h2 {
+            color: var(--accent-green);
+            margin-bottom: 15px;
+            font-size: 24px;
+            text-transform: uppercase;
+        }
+
+        /* Модальное окно ошибки */
+        #error-modal {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(3, 8, 18, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+        #error-modal.active {
+            display: flex;
+            animation: glitch-in 0.3s;
+        }
+        
+        /* Стиль для "Много-много...!" */
+        .error-title {
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 48px;
+            font-weight: 900;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            text-shadow: 
+                0 0 10px rgba(255,255,255,0.8),
+                2px 2px 0px var(--accent-cyan),
+                -2px -2px 0px var(--accent-red);
+            animation: glitch-anim 0.3s infinite alternate;
+            margin-bottom: 30px;
+        }
+
+        @keyframes glitch-anim {
+            0% { transform: translate(0); text-shadow: 0 0 10px rgba(255,255,255,0.8), 2px 2px 0px var(--accent-cyan), -2px -2px 0px var(--accent-red); }
+            100% { transform: translate(-2px, 2px); text-shadow: 0 0 15px rgba(255,255,255,1), -2px -2px 0px var(--accent-cyan), 2px 2px 0px var(--accent-red); }
+        }
+
+        .error-img {
+            max-width: 80%;
+            max-height: 40vh;
+            border: 2px solid var(--accent-red);
+            margin-bottom: 20px;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.3);
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+        .error-img-placeholder {
+            width: 300px;
+            height: 200px;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-dim);
+            margin-bottom: 20px;
+            border: 1px dashed var(--text-dim);
+            font-family: var(--font-mono);
+        }
+
+        @keyframes glitch-in {
+            0% { opacity: 0; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Финал */
+        .final-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+        }
+        .final-list li {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-family: var(--font-mono);
+            font-size: 15px;
+        }
+        .final-list li:last-child { border-bottom: none; }
+
+        /* Титры */
+        .credits-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            overflow: hidden;
+            z-index: 200;
+            padding-top: 20px;
+        }
+        
+        .credits-text {
+            text-align: center;
+            font-size: 22px;
+            line-height: 1.8;
+            color: var(--text-main);
+            max-width: 80%;
+            text-shadow: 0 0 5px rgba(255,255,255,0.3);
+            opacity: 0;
+            transform: translateY(100vh);
+            animation: scrollCredits 10s linear forwards; 
+        }
+        
+        .credits-text h2 {
+            color: var(--accent-cyan);
+            font-size: 32px;
+            margin-top: 30px;
+            text-shadow: 0 0 15px rgba(0, 240, 255, 0.5);
+        }
+
+        @keyframes scrollCredits {
+            0% { transform: translateY(100vh); opacity: 1; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .credits-buttons {
+            margin-top: 40px;
+            display: flex;
+            gap: 20px;
+            opacity: 0;
+            transition: opacity 1s;
+        }
+
+        canvas#confetti {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div class="corner-tl"></div>
+    <div class="corner-br"></div>
+
+    <!-- Модальное окно ошибки -->
+    <div id="error-modal">
+        <div class="error-title">Много-много…!</div>
+        
+        <img src="error_meme.jpg" class="error-img" id="error-img" style="display:none;" alt="Error Meme" onerror="this.style.display='none'; document.getElementById('error-placeholder').style.display='flex';">
+        <div class="error-img-placeholder" id="error-placeholder">[НЕТ СИГНАЛА / IMAGE NOT FOUND]</div>
+        
+        <p id="error-message" style="margin-bottom: 30px; font-size: 20px; color: #fff; font-family: var(--font-mono);"></p>
+        <button class="btn primary" onclick="closeError()" style="width: 200px;">ПОНЯТНО</button>
+    </div>
+
+    <canvas id="confetti"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div class="hud-top">
+            <span>DED_MOROZ_OS v20.27</span>
+            <span id="level-display">УРОВЕНЬ 0 / 10</span>
+        </div>
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        <div class="slots">
+            <div class="slot" id="slot1">🔒 СЛОТ 1</div>
+            <div class="slot" id="slot2">🔒 СЛОТ 2</div>
+            <div class="slot" id="slot3">🔒 СЛОТ 3</div>
+            <div class="slot" id="slot4">🔒 СЛОТ 4</div>
+        </div>
+    </div>
+
+    <!-- Контент -->
+    <div id="content">
+        <!-- Генерируется JS -->
+    </div>
+</div>
+
+<script>
+    let currentLevel = 0;
+    let progress = 0;
+    let errorCountLevel10 = 0;
+    
+    // Таймеры для динамических уровней
+    let level2Interval = null;
+    let level4Interval = null;
+
+    const content = document.getElementById('content');
+    const levelDisplay = document.getElementById('level-display');
+    const progressBar = document.getElementById('progress-bar');
+    const errorModal = document.getElementById('error-modal');
+    const errorMessage = document.getElementById('error-message');
+    const errorImg = document.getElementById('error-img');
+    const errorPlaceholder = document.getElementById('error-placeholder');
+
+    let onErrorCloseCallback = null;
+
+    function updateHUD() {
+        if (currentLevel >= 11) {
+            levelDisplay.innerText = `ПОСЛЕСЛОВИЕ`;
+            progressBar.style.width = `100%`;
+        } else {
+            levelDisplay.innerText = `УРОВЕНЬ ${currentLevel} / 10`;
+            progress = Math.min((currentLevel / 10) * 100, 100);
+            progressBar.style.width = `${progress}%`;
+        }
+        
+        if (currentLevel >= 3) { document.getElementById('slot1').innerHTML = '✅ СЛОТ 1'; document.getElementById('slot1').classList.add('unlocked'); }
+        if (currentLevel >= 5) { document.getElementById('slot2').innerHTML = '✅ СЛОТ 2'; document.getElementById('slot2').classList.add('unlocked'); }
+        if (currentLevel >= 8) { document.getElementById('slot3').innerHTML = '✅ СЛОТ 3'; document.getElementById('slot3').classList.add('unlocked'); }
+        if (currentLevel >= 10) { document.getElementById('slot4').innerHTML = '✅ СЛОТ 4'; document.getElementById('slot4').classList.add('unlocked'); }
+    }
+
+    function showError(msg, callback = null) {
+        errorMessage.innerText = msg;
+        if (errorImg.getAttribute('src') && errorImg.complete && errorImg.naturalWidth > 0) {
+            errorImg.style.display = 'block';
+            errorPlaceholder.style.display = 'none';
+        } else {
+            errorImg.style.display = 'none';
+            errorPlaceholder.style.display = 'flex';
+        }
+        onErrorCloseCallback = callback;
+        errorModal.classList.add('active');
+    }
+
+    window.closeError = function() {
+        errorModal.classList.remove('active');
+        if (onErrorCloseCallback) {
+            onErrorCloseCallback();
+            onErrorCloseCallback = null;
+        }
+    }
+
+    function nextLevel() {
+        currentLevel++;
+        updateHUD();
+        
+        if (currentLevel === 11) {
+            showBoxContents();
+        } else if (currentLevel > 11) {
+            // Do nothing
+        } else {
+            renderLevel();
+        }
+    }
+
+    function showReward(slotId) {
+        let title = '', text = '', btnText = 'ДАЛЕЕ ➡️';
+        
+        if (slotId === 1) {
+            title = '🌶️ РАЗБЛОКИРОВАН СЛОТ №1: Зелье Огня';
+            text = '+50 ко вкусу любой еды. Превращает даже обычные пельмени или яичницу в блюдо уровня ресторана. Внимание: вызывает критический перегрев!';
+        } else if (slotId === 2) {
+            title = '🍫 РАЗБЛОКИРОВАН СЛОТ №2: Генератор Дофамина';
+            text = 'Официальный антидот к острому режиму и стратегический запас топлива для мозга на случай сложных задач или вечернего отдыха.';
+        } else if (slotId === 3) {
+            title = '🛡️ РАЗБЛОКИРОВАН СЛОТ №3: Ремкомплект «Анти-мороз»';
+            text = 'Стратегический запас для выживания в зимних условиях. Спасает от ветра, мороза и последствий первого слота, чтобы ты мог безболезненно улыбаться и нежно чмокать всех, кто тебе дорог.';
+        } else if (slotId === 4) {
+            title = '🕯️ РАЗБЛОКИРОВАН СЛОТ №4 (СЕКРЕТНЫЙ): Артефакт «Тёплый вечер» (Массажная свеча)';
+            text = 'С виду это просто уютная свеча для дома, но стоит зажечь её на 10–15 минут, как воск превращается в тёплое, шелковистое масло для массажа. Инструкция: перед использованием обязательно потушить огонь, проверять температуру на запястье и применять строго вдвоём😉';
+            btnText = '🏆 ЗАВЕРШИТЬ И ОТКРЫТЬ БОКС';
+        }
+
+        content.innerHTML = `
+            <div class="tag">ДОСТУП РАЗРЕШЕН</div>
+            <div class="reward-card">
+                <h2>${title}</h2>
+                <p>${text}</p>
+            </div>
+            <button class="btn primary" onclick="nextLevel()">${btnText}</button>
+        `;
+    }
+
+    function renderLevel() {
+        // Очищаем таймеры предыдущих уровней, чтобы они не работали в фоне
+        if (level2Interval) clearInterval(level2Interval);
+        if (level4Interval) clearInterval(level4Interval);
+
+        content.innerHTML = '';
+        
+        switch(currentLevel) {
+            case 0:
+                content.innerHTML = `
+                    <div class="tag">SYSTEM_UPDATE_2027 // ДОСТУП К БОКСУ</div>
+                    <h1>Обнаружен новогодний подарочный бокс</h1>
+                    <p>«Привет! Дед Мороз проанализировал твоё поведение в 2026 году (все твои проекты, тренировки, кулинарные эксперименты и поездки) и собрал персональный набор выживания на 2027-й. Но просто так коробка не откроется. Пройди 10 уровней калибровки, чтобы разблокировать все секретные слоты внутри».</p>
+                    <button class="btn primary" onclick="nextLevel()" style="margin-top: 20px;">[ ЗАПУСТИТЬ КАЛИБРОВКУ ]</button>
+                `;
+                break;
+
+            case 1:
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 01 // ПРОВЕРКА НА БОТА</div>
+                    <h1>Докажи, что ты не нейросеть</h1>
+                    <p>«Система должна убедиться, что подарок забирает живой человек. Ответь честно: что на самом деле спасает любой сложный день?»</p>
+                    <div class="options">
+                        <button class="btn" onclick="showError('Не угадал — ты нейросеть, что ли? Попробуй ещё раз.')">🤖 Перезагрузка системы и переход в режим энергосбережения</button>
+                        <button class="btn" onclick="nextLevel()">💬 Вкусная еда, чувство что всё под контролем и одно нужное сообщение вечером</button>
+                        <button class="btn" onclick="showError('Слишком холодно даже для супергероя. Выбери вариант потеплее!')">🥶 Героический поход в магазин без шапки в минус двадцать</button>
+                    </div>
+                `;
+                break;
+
+            case 2:
+                let rpm = 800;
+                let isLevel2Done = false;
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 02 // ДИАГНОСТИКА ДВИГАТЕЛЯ</div>
+                    <h1>Прогрев перед стартом 2027</h1>
+                    <p>«Перед распаковкой нужно вывести систему на рабочие обороты. Нажимай на газ, чтобы раскрутить двигатель до 3000 об/мин!»</p>
+                    <div class="meter-container">
+                        <span id="rpm-display" style="width: 130px; color: var(--accent-cyan);">${rpm} RPM</span>
+                        <div class="meter-bar">
+                            <div class="meter-fill" id="rpm-bar" style="width: ${(rpm/3000)*100}%"></div>
+                        </div>
+                    </div>
+                    <button class="btn primary" id="gas-btn">🏎️ ДАТЬ ГАЗУ</button>
+                `;
+                
+                setTimeout(() => {
+                    const gasBtn = document.getElementById('gas-btn');
+                    const rpmDisplay = document.getElementById('rpm-display');
+                    const rpmBar = document.getElementById('rpm-bar');
+                    
+                    // Автоматическое падение оборотов (остывание)
+                    level2Interval = setInterval(() => {
+                        if (!isLevel2Done && rpm > 800) {
+                            rpm -= 40; 
+                            if (rpm < 800) rpm = 800;
+                            rpmDisplay.innerText = `${rpm} RPM`;
+                            rpmBar.style.width = `${(rpm/3000)*100}%`;
+                        }
+                    }, 100);
+
+                    gasBtn.onclick = () => {
+                        if (rpm < 3000) {
+                            rpm += Math.floor(Math.random() * 100) + 150;
+                            if (rpm > 3000) rpm = 3000;
+                            rpmDisplay.innerText = `${rpm} RPM`;
+                            rpmBar.style.width = `${(rpm/3000)*100}%`;
+                            
+                            if (rpm >= 3000 && !isLevel2Done) {
+                                isLevel2Done = true;
+                                clearInterval(level2Interval); // Останавливаем остывание
+                                gasBtn.innerText = "ГОТОВО! ПЕРЕЙТИ ДАЛЬШЕ";
+                                gasBtn.classList.remove('primary');
+                                gasBtn.style.background = "rgba(16, 185, 129, 0.2)";
+                                gasBtn.style.color = "var(--accent-green)";
+                                gasBtn.style.borderColor = "var(--accent-green)";
+                                gasBtn.onclick = () => nextLevel();
+                            }
+                        }
+                    };
+                }, 50);
+                break;
+
+            case 3:
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 03 // КУЛИНАРНЫЙ ДРАЙВ</div>
+                    <h1>Выбери уровень остроты на 2027 год</h1>
+                    <p>«Двигатель прогрет, переходим к топливу. Какой режим активируем для твоих будущих свершений?»</p>
+                    <div class="options">
+                        <button class="btn" onclick="showError('Система чуть не уснула от такого выбора. Добавь жизни!')">🥛 Стакан тёплой воды комнатной температуры</button>
+                        <button class="btn" onclick="showError('Слишком скучно для 2027 года! Выбери режим поинтереснее.')">🥣 Овсянка на воде без соли и сахара</button>
+                        <button class="btn" onclick="showError('Базовый минимум, но для новогоднего бокса этого маловато!')">🥪 Бутерброд с обычным сыром (без кетчупа)</button>
+                        <button class="btn" onclick="showError('Уже теплее, но всё ещё режим новичка. Жми выше!')">🌶️ Щепотка чёрного перца для запаха</button>
+                        <button class="btn" onclick="showError('Почти у цели, но мы знаем, что ты способен на большее!')">🌮 Уровень «Ой, кажется, немного припекает»</button>
+                        <button class="btn" onclick="showReward(1)">🔥 Режим дракона</button>
+                    </div>
+                `;
+                break;
+
+            case 4:
+                let temp = 100;
+                let isLevel4Done = false;
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 04 // КРИТИЧЕСКИЙ ПЕРЕГРЕВ!</div>
+                    <h1>Срочно тушим пожар! 🔥</h1>
+                    <p>«После активации Слота №1 температура системы взлетела до 100°C! Быстро жми на охлаждение, пока процессор не расплавился!»</p>
+                    <div class="meter-container">
+                        <span id="temp-display" style="width: 160px; color: var(--accent-red);">${temp}°C</span>
+                        <div class="meter-bar">
+                            <div class="meter-fill" id="temp-bar" style="width: 100%; background-color: var(--accent-red);"></div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 15px;">
+                        <button class="btn primary" id="cool-btn" style="flex: 1;">❄️ СБРОСИТЬ ТЕМПЕРАТУРУ</button>
+                        <button class="btn" id="heat-btn" style="display: none; flex: 1; border-color: var(--accent-orange); color: var(--accent-orange);">🔥 ПОВЫСИТЬ ТЕМПЕРАТУРУ</button>
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    const coolBtn = document.getElementById('cool-btn');
+                    const heatBtn = document.getElementById('heat-btn');
+                    const tempDisplay = document.getElementById('temp-display');
+                    const tempBar = document.getElementById('temp-bar');
+
+                    const updateTemp = () => {
+                        tempDisplay.innerText = `${temp}°C`;
+                        tempBar.style.width = `${temp}%`;
+                        
+                        if (temp > 50) { tempBar.style.backgroundColor = 'var(--accent-red)'; tempDisplay.style.color = 'var(--accent-red)'; }
+                        else if (temp > 30) { tempBar.style.backgroundColor = 'var(--accent-orange)'; tempDisplay.style.color = 'var(--accent-orange)'; }
+                        else { tempBar.style.backgroundColor = 'var(--accent-blue)'; tempDisplay.style.color = 'var(--accent-blue)'; }
+                        
+                        if (temp === 20 && !isLevel4Done) {
+                            isLevel4Done = true;
+                            clearInterval(level4Interval); // Останавливаем нагрев
+
+                            tempDisplay.innerText = "20°C НОРМА!";
+                            tempDisplay.style.color = "var(--accent-green)";
+                            tempBar.style.backgroundColor = "var(--accent-green)";
+                            
+                            coolBtn.innerText = "ПРОДОЛЖИТЬ";
+                            coolBtn.classList.remove('primary');
+                            coolBtn.style.background = "rgba(16, 185, 129, 0.2)";
+                            coolBtn.style.color = "var(--accent-green)";
+                            coolBtn.style.borderColor = "var(--accent-green)";
+                            
+                            coolBtn.disabled = false;
+                            coolBtn.onclick = () => nextLevel(); 
+                            
+                            heatBtn.style.display = 'none';
+                        } else if (temp < 20) {
+                            tempDisplay.innerText = `${temp}°C ПЕРЕОХЛАЖДЕНИЕ!`;
+                            tempDisplay.style.color = "var(--accent-cyan)";
+                            tempBar.style.backgroundColor = "var(--accent-cyan)";
+                            heatBtn.style.display = 'block';
+                            heatBtn.onclick = () => { temp += 1; updateTemp(); };
+                            
+                            coolBtn.disabled = true; // Блокируем кнопку охлаждения, чтобы не уйти в минус
+                        } else {
+                            coolBtn.innerText = "❄️ СБРОСИТЬ ТЕМПЕРАТУРУ";
+                            coolBtn.classList.add('primary');
+                            coolBtn.style.background = "";
+                            coolBtn.style.color = "";
+                            coolBtn.style.borderColor = "";
+                            coolBtn.disabled = false;
+                            coolBtn.onclick = () => { 
+                                temp -= 10; 
+                                if (temp < 0) temp = 0; 
+                                updateTemp(); 
+                            };
+                            heatBtn.style.display = 'none';
+                        }
+                    };
+
+                    // Автоматический нагрев (работает, только если температура выше 20°C)
+                    level4Interval = setInterval(() => {
+                        if (!isLevel4Done && temp > 20 && temp < 100) {
+                            temp += 2; 
+                            updateTemp();
+                        }
+                    }, 100);
+
+                    updateTemp();
+                }, 50);
+                break;
+
+            case 5:
+                let components = [false, false, false];
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 05 // СИНТЕЗ АНТИДОТА</div>
+                    <h1>Создай экстренный огнетушитель</h1>
+                    <p>«Чтобы окончательно погасить остроту и восполнить запас энергии, объедини все 3 компонента:»</p>
+                    <div class="options">
+                        <button class="btn" id="comp1">🍬 Быстрые углеводы</button>
+                        <button class="btn" id="comp2">🧠 Чистый дофамин</button>
+                        <button class="btn" id="comp3">🎄 Новогоднее настроение</button>
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    const checkComponents = () => {
+                        if (components.every(v => v === true)) {
+                            showReward(2);
+                        }
+                    };
+                    document.getElementById('comp1').onclick = function() { components[0] = true; this.style.borderColor = 'var(--accent-green)'; this.style.color = 'var(--accent-green)'; this.style.background = 'rgba(16, 185, 129, 0.1)'; checkComponents(); };
+                    document.getElementById('comp2').onclick = function() { components[1] = true; this.style.borderColor = 'var(--accent-green)'; this.style.color = 'var(--accent-green)'; this.style.background = 'rgba(16, 185, 129, 0.1)'; checkComponents(); };
+                    document.getElementById('comp3').onclick = function() { components[2] = true; this.style.borderColor = 'var(--accent-green)'; this.style.color = 'var(--accent-green)'; this.style.background = 'rgba(16, 185, 129, 0.1)'; checkComponents(); };
+                }, 50);
+                break;
+
+            case 6:
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 06 // СИЛОВОЙ НОРМАТИВ</div>
+                    <h1>Проверка реакции и фокуса 💪</h1>
+                    <p>«Нажми «СТОП» ровно в тот момент, когда бегунок окажется внутри зелёной зоны!»</p>
+                    <div class="slider-container">
+                        <div class="slider-zone"></div>
+                        <div class="slider-cursor" id="cursor"></div>
+                    </div>
+                    <button class="btn primary" id="stop-btn">🎯 СТОП!</button>
+                `;
+                
+                setTimeout(() => {
+                    const cursor = document.getElementById('cursor');
+                    const stopBtn = document.getElementById('stop-btn');
+                    let pos = 0;
+                    let dir = 2; 
+                    let animId;
+                    let isStopped = false;
+                    
+                    const animateCursor = () => {
+                        pos += dir;
+                        if (pos >= 100 || pos <= 0) dir *= -1;
+                        cursor.style.left = `${pos}%`;
+                        
+                        if (pos >= 45 && pos <= 55) {
+                            cursor.classList.add('in-zone');
+                        } else {
+                            cursor.classList.remove('in-zone');
+                        }
+                        
+                        animId = requestAnimationFrame(animateCursor);
+                    };
+                    animId = requestAnimationFrame(animateCursor);
+
+                    const handleStop = (e) => {
+                        if(e) e.preventDefault();
+                        if (isStopped) return;
+                        
+                        cancelAnimationFrame(animId);
+                        
+                        if (pos >= 45 && pos <= 55) {
+                            isStopped = true;
+                            stopBtn.innerText = "УСПЕХ!";
+                            stopBtn.style.background = "rgba(16, 185, 129, 0.2)";
+                            stopBtn.style.color = "var(--accent-green)";
+                            stopBtn.style.borderColor = "var(--accent-green)";
+                            
+                            stopBtn.removeEventListener('pointerdown', handleStop);
+                            stopBtn.disabled = false;
+                            stopBtn.onclick = () => nextLevel();
+                            
+                        } else {
+                            stopBtn.disabled = true; 
+                            showError('Мимо! Попробуй поймать бегунок по центру.', () => {
+                                pos = 0; 
+                                dir = 2; 
+                                cursor.style.left = '0%';
+                                cursor.classList.remove('in-zone');
+                                stopBtn.disabled = false;
+                                animId = requestAnimationFrame(animateCursor);
+                            });
+                        }
+                    };
+
+                    stopBtn.addEventListener('pointerdown', handleStop);
+                }, 50);
+                break;
+
+            case 7:
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 07 // ДЕБАГГИНГ СИСТЕМЫ</div>
+                    <h1>Пофикси баги уходящего года 💻</h1>
+                    <p>«В логах 2026 года найдено 4 критических предупреждения. Нажми на каждое ошибочное слово, чтобы исправить:»</p>
+                    <div class="options" id="code-lines">
+                        <div class="code-line" id="line1">
+                            [ERR] <span class="bad-word" onclick="fixWord(this, 'много')">мало</span>_отдыха_и_сна
+                        </div>
+                        <div class="code-line" id="line2">
+                            [WARN] <span class="bad-word" onclick="fixWord(this, 'возможность')">риск</span>_<span class="bad-word" onclick="fixWord(this, 'укрепить')">подорвать</span>_здоровье
+                        </div>
+                        <div class="code-line" id="line3">
+                            [BUG] уровень_уюта_<span class="bad-word" onclick="fixWord(this, 'выше')">ниже</span>_нормы
+                        </div>
+                    </div>
+                `;
+                
+                let totalBadWords = 4;
+                let fixedBadWords = 0;
+                
+                window.fixWord = function(el, newWord) {
+                    if (el.classList.contains('fixed')) return;
+                    el.classList.add('fixed');
+                    el.innerText = newWord;
+                    fixedBadWords++;
+                    
+                    if (fixedBadWords === totalBadWords) {
+                        document.querySelectorAll('.code-line').forEach(line => {
+                            line.style.borderLeftColor = "var(--accent-green)";
+                            line.style.borderColor = "rgba(16, 185, 129, 0.2)";
+                            line.style.color = "var(--accent-green)";
+                            line.style.background = "rgba(16, 185, 129, 0.05)";
+                        });
+                        setTimeout(() => nextLevel(), 800);
+                    }
+                };
+                break;
+
+            case 8:
+                let checks = [false, false, false];
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 08 // ЗИМНИЙ ПРОТОКОЛ</div>
+                    <h1>Подпиши договор безопасности</h1>
+                    <p>«Чтобы разблокировать третий слот защиты на январь и февраль, отметь все пункты соглашения:»</p>
+                    <div class="checklist">
+                        <div class="check-item" onclick="toggleCheck(this, 0)">
+                            <div class="check-box"></div>
+                            <span>Обязуюсь следить за базовыми настройками здоровья: быть вовремя накормленным, выспавшимся и не геройствовать на морозе</span>
+                        </div>
+                        <div class="check-item" onclick="toggleCheck(this, 1)">
+                            <div class="check-box"></div>
+                            <span>Подтверждаю стандарт 2027 года: чистый, побритый, вкусно пахнущий и с увлажнёнными губками</span>
+                        </div>
+                        <div class="check-item" onclick="toggleCheck(this, 2)">
+                            <div class="check-box"></div>
+                            <span>Обещаю не прятать этот стратегический запас в дальний ящик, а реально носить с собой</span>
+                        </div>
+                    </div>
+                    <button class="btn primary" id="sign-btn" style="margin-top: 20px;" disabled>✍️ ПОДПИСАТЬ ПРОТОКОЛ</button>
+                `;
+                
+                window.toggleCheck = function(el, index) {
+                    el.classList.toggle('checked');
+                    checks[index] = el.classList.contains('checked');
+                    const signBtn = document.getElementById('sign-btn');
+                    if (checks.every(v => v)) {
+                        signBtn.disabled = false;
+                        signBtn.onclick = () => showReward(3);
+                    } else {
+                        signBtn.disabled = true;
+                    }
+                };
+                break;
+
+            case 9:
+                content.innerHTML = `
+                    <div class="tag">МОДУЛЬ 09 // СЕКРЕТНЫЙ УРОВЕНЬ</div>
+                    <h1>Обнаружен скрытый файл 🔒</h1>
+                    <p>«В глубине коробки найден артефакт с «двойным дном» и пометкой 18+. Зажми и удерживай сканер 3 секунды, чтобы снять шифрование:»</p>
+                    <div class="hold-btn" id="scan-btn">👆</div>
+                    <div class="meter-container" style="margin-top: 10px;">
+                        <div class="meter-bar">
+                            <div class="meter-fill" id="scan-bar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    const scanBtn = document.getElementById('scan-btn');
+                    const scanBar = document.getElementById('scan-bar');
+                    let scanProgress = 0;
+                    let scanInterval;
+                    
+                    const startScan = (e) => {
+                        e.preventDefault();
+                        if (scanInterval) return;
+                        scanInterval = setInterval(() => {
+                            if (scanProgress < 99) {
+                                scanProgress += 1.5;
+                            } else if (scanProgress < 100) {
+                                scanProgress += 0.05;
+                            }
+                            
+                            if (scanProgress >= 100) {
+                                scanProgress = 100;
+                                clearInterval(scanInterval);
+                                scanBtn.innerText = "✅";
+                                scanBtn.style.borderColor = "var(--accent-green)";
+                                scanBtn.style.color = "var(--accent-green)";
+                                scanBar.style.backgroundColor = "var(--accent-green)";
+                                setTimeout(() => nextLevel(), 500);
+                            }
+                            scanBar.style.width = `${scanProgress}%`;
+                        }, 30);
+                    };
+
+                    const endScan = () => {
+                        clearInterval(scanInterval);
+                        scanInterval = null;
+                        if (scanProgress < 100) {
+                            showError('Удерживай до конца!');
+                            scanProgress = 0;
+                            scanBar.style.width = `0%`;
+                        }
+                    };
+
+                    scanBtn.addEventListener('mousedown', startScan);
+                    scanBtn.addEventListener('touchstart', startScan);
+                    scanBtn.addEventListener('mouseup', endScan);
+                    scanBtn.addEventListener('mouseleave', endScan);
+                    scanBtn.addEventListener('touchend', endScan);
+                }, 50);
+                break;
+
+            case 10:
+                content.innerHTML = `
+                    <div class="tag">ПОСЛЕСЛОВИЕ // ФИНАЛЬНЫЙ АККОРД</div>
+                    <h1>Подтверждение прав администратора 🔐</h1>
+                    <p>«Система готова зажечь атмосферу и открыть главный секретный слот. Остался последний ключ шифрования: введи имя главного администратора твоего настроения (и по совместительству причины, по которой 2026 год был таким классным):»</p>
+                    <div class="input-group">
+                        <input type="text" id="admin-name" placeholder="Введи имя..." autocomplete="off">
+                        <button class="btn primary" onclick="checkAdmin()" style="width: 250px;">🕯️ ЗАЖЕЧЬ ФИТИЛЬ</button>
+                    </div>
+                `;
+                
+                window.checkAdmin = function() {
+                    const val = document.getElementById('admin-name').value.trim().toLowerCase();
+                    const validNames = ['алина', 'алиночка', 'чудо'];
+                    
+                    if (validNames.includes(val)) {
+                        showReward(4);
+                    } else {
+                        errorCountLevel10++;
+                        if (errorCountLevel10 >= 2) {
+                            showError('Доступ запрещён! Системой управляет только один человек — попробуй вспомнить😉. Игра перезапускается...');
+                            setTimeout(() => location.reload(), 3500);
+                        } else {
+                            showError('Доступ запрещён! Системой управляет только один человек — попробуй вспомнить😉');
+                        }
+                    }
+                };
+                
+                document.getElementById('admin-name').addEventListener('keypress', function (e) {
+                    if (e.key === 'Enter') checkAdmin();
+                });
+                break;
+        }
+    }
+
+    function showBoxContents() {
+        content.innerHTML = `
+            <div class="tag" style="color: var(--accent-green); border-color: var(--accent-green);">ВЕРИФИКАЦИЯ ПРОЙДЕНА // 100%</div>
+            <h1 style="color: var(--accent-green); text-shadow: 0 0 10px rgba(16, 185, 129, 0.5);">С Наступающим 2027 годом! 🎄✨</h1>
+            <p>«Все 4 модуля синхронизированы. Теперь можешь официально открывать коробку и сверять содержимое со списком:»</p>
+            <ul class="final-list">
+                <li><span style="color:var(--accent-cyan)">СЛОТ 01</span> — 🌶️ Острый соус — для огня и драйва</li>
+                <li><span style="color:var(--accent-cyan)">СЛОТ 02</span> — 🍫 Сладости — для дофамина и тушения пожара</li>
+                <li><span style="color:var(--accent-cyan)">СЛОТ 03</span> — 🛡️ Набор гигиеничек — защита от мороза и сухости губ и души</li>
+                <li><span style="color:var(--accent-cyan)">СЛОТ 04</span> — 🕯️ Массажная свеча — для уютных вечеров вдвоём</li>
+            </ul>
+            <button class="btn primary" onclick="showCredits()" style="margin-top: 20px;">✨ ПОКАЗАТЬ ТИТРЫ ✨</button>
+        `;
+        startConfetti();
+    }
+
+    function showCredits() {
+        document.getElementById('hud').style.opacity = '0';
+        setTimeout(() => { document.getElementById('hud').style.display = 'none'; }, 500);
+        
+        content.innerHTML = `
+            <div class="credits-screen">
+                <div class="credits-text">
+                    <p>Совёночек мой родной!</p>
+                    <br>
+                    <p>Я очень хотела наколдовать для тебя новогоднее чудо, но на полномасштабную магию маны пока не хватает, поэтому я собрала его самую тёплую и практичную демо-версию с частичкой своей заботы, чтобы она грела, радовала и напоминала обо мне.</p>
+                    <br>
+                    <p>Пусть 2027 год будет таким же ярким, тёплым и без единого критичного бага!</p>
+                    <h2>Люблю тебя ❤️</h2>
+                </div>
+                
+                <div class="credits-buttons" id="credits-buttons">
+                    <button class="btn primary" onclick="kissAlina(this)" id="kiss-btn">Чмокнуть Алину</button>
+                    <button class="btn" onclick="skipCredits()" style="border-color: var(--text-dim); color: var(--text-dim);">Пропустить</button>
+                </div>
+            </div>
+        `;
+        
+        startConfetti();
+        
+        setTimeout(() => {
+            const btns = document.getElementById('credits-buttons');
+            if (btns) btns.style.opacity = '1';
+        }, 8000);
+    }
+
+    window.kissAlina = function(btn) {
+        btn.innerText = "💖 ЧМОК! 💖";
+        btn.style.background = "var(--accent-green)";
+        btn.style.color = "#fff";
+        btn.style.borderColor = "var(--accent-green)";
+        btn.style.boxShadow = "0 0 25px var(--accent-green)";
+        btn.disabled = true;
+        startConfetti(); 
+    }
+
+    window.skipCredits = function() {
+        showError('А вот пропускать не надо! 😉');
+    }
+
+    function startConfetti() {
+        const canvas = document.getElementById('confetti');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+        canvas.style.display = 'block';
+        
+        let particles = [];
+        const colors = ['#00f0ff', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#ffffff', '#ff007f'];
+
+        for (let i = 0; i < 150; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                w: Math.random() * 8 + 4,
+                h: Math.random() * 8 + 4,
+                c: colors[Math.floor(Math.random() * colors.length)],
+                vy: Math.random() * 3 + 2,
+                vx: Math.random() * 2 - 1,
+                rot: Math.random() * 360,
+                rotSpeed: Math.random() * 10 - 5
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                ctx.save();
+                ctx.translate(p.x + p.w/2, p.y + p.h/2);
+                ctx.rotate(p.rot * Math.PI / 180);
+                ctx.fillStyle = p.c;
+                ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); 
+                ctx.restore();
+
+                p.y += p.vy;
+                p.x += p.vx;
+                p.rot += p.rotSpeed;
+
+                if (p.y > canvas.height) {
+                    p.y = -20;
+                    p.x = Math.random() * canvas.width;
+                }
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    window.onload = () => {
+        updateHUD();
+        renderLevel();
+    };
+
+</script>
+</body>
+</html>
